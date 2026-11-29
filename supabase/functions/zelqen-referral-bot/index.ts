@@ -79,11 +79,15 @@ async function sendMessage(chatId: number, text: string, replyMarkup?: unknown):
 
 async function answerCallback(id: string, text?: string): Promise<void> {
   if (!id) return;
-  await telegram("answerCallbackQuery", {
-    callback_query_id: id,
-    ...(text ? { text } : {}),
-    show_alert: false,
-  });
+  try {
+    await telegram("answerCallbackQuery", {
+      callback_query_id: id,
+      ...(text ? { text } : {}),
+      show_alert: false,
+    });
+  } catch (error) {
+    console.warn("Callback acknowledgement skipped:", error instanceof Error ? error.message : String(error));
+  }
 }
 
 function isMember(member?: TgMember | null): boolean {
@@ -364,21 +368,12 @@ async function handleCallback(callback: TgCallback): Promise<void> {
     await sendMessage(
       chatId,
       "🎁 ZELQEN CORE — DO‘STINGIZNI TAKLIF QILING, MUKOFOT OLING!\n\n" +
-        "💰 Har bir tasdiqlangan yangi obuna uchun: " + `${REWARD.toLocaleString("en-US")} so‘m\n` +
-        `💳 Pul yechish: ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab\n\n` +
-        "📌 Qanday ishlaydi?\n" +
-        "1. Quyidagi tayyor matn va havolani nusxalang.\n" +
-        "2. Do‘stingizga yuboring.\n" +
-        "3. Do‘stingiz havola orqali botga kirib, @" + CHANNEL + " kanaliga yangi obuna bo‘ladi.\n" +
-        "4. Obuna tasdiqlangach, mukofot balansingizga qo‘shiladi.\n\n" +
-        "🎉 Sizning mukofotingiz: " + `${REWARD.toLocaleString("en-US")} so‘m / tasdiqlangan yangi obuna` + "\n" +
-        `💸 Eng kam yechish: ${MIN_PAYOUT.toLocaleString("en-US")} so‘m\n\n` +
-        "📨 Quyidagi tugmani bosib, tayyor reklama matni va havolani nusxalang:",
-      {
-        inline_keyboard: [
-          [{ text: "📋 Matn + havolani nusxalash", copy_text: { text: fullShareMessage } }],
-        ],
-      },
+        "💰 Har bir tasdiqlangan yangi obuna uchun: " + REWARD.toLocaleString("en-US") + " so‘m\n" +
+        "💳 Pul yechish: " + MIN_PAYOUT.toLocaleString("en-US") + " so‘mdan boshlab\n\n" +
+        "📌 Do‘stingiz shaxsiy havolangiz orqali botga kirib, @" + CHANNEL +
+        " kanaliga yangi obuna bo‘lsa va obunasi tasdiqlansa, mukofot balansingizga qo‘shiladi.\n\n" +
+        "Quyidagi tayyor matn va havolani nusxalab do‘stlaringizga yuboring:\n\n" +
+        fullShareMessage
     );
     return;
   }
