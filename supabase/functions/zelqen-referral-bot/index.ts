@@ -357,11 +357,11 @@ async function handleCallback(callback: TgCallback): Promise<void> {
     const username = await botUsername();
     const referralLink = `https://t.me/${username}?start=${userId}`;
     const shareText =
-      "🎁 ZELQEN CORE’ga qo‘shiling!\\n\\n" +
-      "👥 Do‘stlaringizni taklif qiling va mukofot oling.\\n" +
-      "💰 Har bir tasdiqlangan yangi obuna uchun 200 so‘m.\\n" +
-      "💳 Pul yechish minimumi: 10 000 so‘m.\\n\\n" +
-      "📌 Mukofot do‘stingiz shaxsiy havolangiz orqali botga kirib, @zelqencore kanaliga yangi obuna bo‘lib, obunasi tasdiqlangandan keyin beriladi.\\n\\n" +
+      "🎁 ZELQEN CORE’ga qo‘shiling!\n\n" +
+      "👥 Do‘stlaringizni taklif qiling va mukofot oling.\n" +
+      "💰 Har bir tasdiqlangan yangi obuna uchun 200 so‘m.\n" +
+      "💳 Pul yechish minimumi: 10 000 so‘m.\n\n" +
+      "📌 Mukofot do‘stingiz shaxsiy havolangiz orqali botga kirib, @zelqencore kanaliga yangi obuna bo‘lib, obunasi tasdiqlangandan keyin beriladi.\n\n" +
       "🔗 Mening taklif havolam:";
     const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(referralLink) +
       "&text=" + encodeURIComponent(shareText);
