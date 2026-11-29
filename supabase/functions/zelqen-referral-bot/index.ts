@@ -368,14 +368,16 @@ async function handleMembershipUpdate(change: TgChatMemberUpdate): Promise<void>
 
 async function setTelegramWebhook(): Promise<Response> {
   const endpoint = `${SUPABASE_URL}/functions/v1/zelqen-referral-bot`;
-  const result = await telegram<{ url: string; pending_update_count: number }>("setWebhook", {
+  const me = await telegram<TgUser & { username: string }>("getMe");
+  const result = await telegram<boolean>("setWebhook", {
     url: endpoint,
     secret_token: WEBHOOK_SECRET,
     allowed_updates: ["message", "callback_query", "chat_member"],
     drop_pending_updates: false,
     max_connections: 40,
   });
-  return json({ ok: true, webhook: result });
+  const info = await telegram<{ url: string; pending_update_count: number }>("getWebhookInfo");
+  return json({ ok: Boolean(result), bot_username: me.username, webhook: info });
 }
 
 Deno.serve(async (req: Request) => {
