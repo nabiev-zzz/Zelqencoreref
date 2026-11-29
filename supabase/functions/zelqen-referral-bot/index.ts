@@ -290,12 +290,25 @@ async function handlePayoutInput(message: TgMessage): Promise<boolean> {
       .eq("user_id", message.from.id);
     if (finishError) throw finishError;
     const name = [user.first_name ?? "", user.username ? "@" + user.username : ""].filter(Boolean).join(" ");
+    const adminMarkup = { inline_keyboard: [[
+      { text: "✅ To‘landi", callback_data: `payout_paid:${requestId}` },
+      { text: "❌ Rad etish", callback_data: `payout_reject:${requestId}` },
+    ]] };
+    // Karta raqami maxfiy: uni ommaviy kanalga emas, faqat adminlarning botdagi shaxsiy chatiga yuboramiz.
+    for (const adminId of ADMIN_IDS) {
+      try {
+        await sendMessage(Number(adminId),
+          `🔐 MAXFIY TO‘LOV MA’LUMOTI #${requestId}\n\n👤 Foydalanuvchi: ${name || "Noma’lum"}\n🆔 Telegram ID: ${message.from.id}\n💳 Karta: ${session.card_number}\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m`,
+          adminMarkup,
+        );
+      } catch (error) {
+        console.error("Admin payout DM failed:", adminId, error);
+      }
+    }
+    // Ommaviy kanalga karta raqami va Telegram ID chiqarilmaydi.
     await sendMessage("@zelqencoretolov",
-      `💸 YANGI PUL YECHISH SO‘ROVI #${requestId}\n\n👤 Foydalanuvchi: ${name || "Noma’lum"}\n🆔 Telegram ID: ${message.from.id}\n💳 Karta: ${session.card_number}\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m`,
-      { inline_keyboard: [[
-        { text: "✅ To‘landi", callback_data: `payout_paid:${requestId}` },
-        { text: "❌ Rad etish", callback_data: `payout_reject:${requestId}` },
-      ]] },
+      `💸 YANGI PUL YECHISH SO‘ROVI #${requestId}\n\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m\n🔒 Karta ma’lumoti adminga shaxsiy yuborildi.`,
+      adminMarkup,
     );
     await sendMessage(message.chat.id, `✅ ${amount.toLocaleString("en-US")} so‘m uchun so‘rovingiz qabul qilindi. Admin tekshiruvidan so‘ng to‘lov amalga oshiriladi.`);
     return true;
@@ -306,7 +319,7 @@ async function handlePayoutInput(message: TgMessage): Promise<boolean> {
 async function listPayouts(chatId: number): Promise<void> {
   const { data, error } = await db!
     .from("payout_requests")
-    .select("id,user_id,amount,created_at")
+    .select("id,user_id,amount,card_number,created_at")
     .eq("status", "pending")
     .order("created_at", { ascending: true })
     .limit(30);
@@ -317,7 +330,7 @@ async function listPayouts(chatId: number): Promise<void> {
   }
   const lines = ["📥 Kutilayotgan to‘lovlar:"];
   for (const row of data) {
-    lines.push(`#${row.id} | user: ${row.user_id} | ${Number(row.amount).toLocaleString("en-US")} so‘m`);
+    lines.push(`#${row.id} | user: ${row.user_id} | ${Number(row.amount).toLocaleString("en-US")} so‘m | karta: ${row.card_number ?? "eski so‘rovda yo‘q"}`);
   }
   lines.push("\nTasdiqlash: /paid ID\nRad etish: /reject ID");
   await sendMessage(chatId, lines.join("\n"));
