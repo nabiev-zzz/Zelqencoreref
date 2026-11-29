@@ -122,7 +122,7 @@ async function mainMenu(): Promise<unknown> {
   };
 }
 
-async function configureTelegramMenu(): Promise<void> {
+async function configureTelegramMenu(chatId: number): Promise<void> {
   await telegram("setMyCommands", {
     commands: [
       { command: "start", description: "Botni boshlash" },
@@ -130,8 +130,10 @@ async function configureTelegramMenu(): Promise<void> {
       { command: "withdraw", description: "Pul yechish" },
       { command: "help", description: "Yordam" },
     ],
+    scope: { type: "chat", chat_id: chatId },
   });
   await telegram("setChatMenuButton", {
+    chat_id: chatId,
     menu_button: { type: "commands" },
   });
 }
@@ -142,7 +144,7 @@ async function handleStart(message: TgMessage, args: string): Promise<void> {
 
   // Telegram chatidagi to‘rt kvadratli Menu tugmasini buyruqlar menyusiga sozlaymiz.
   try {
-    await configureTelegramMenu();
+    await configureTelegramMenu(message.chat.id);
   } catch (error) {
     console.error("Telegram menu configuration failed", error);
   }
@@ -212,19 +214,91 @@ async function statsText(userId: number): Promise<string> {
 }
 
 async function handleWithdraw(chatId: number, userId: number): Promise<void> {
-  const { data, error } = await db!.rpc("create_payout_request", {
-    p_user_id: userId,
-    p_min_amount: MIN_PAYOUT,
-  });
+  const { data: user, error } = await db!.from("users").select("balance").eq("telegram_id", userId).maybeSingle();
   if (error) throw error;
-  const requestId = Number(data);
-  if (requestId === 0) {
-    await sendMessage(chatId, `Pul yechish uchun balans kamida ${MIN_PAYOUT.toLocaleString("en-US")} so‘m bo‘lishi kerak.`);
-  } else if (requestId === -1) {
-    await sendMessage(chatId, "Sizda ko‘rib chiqilayotgan to‘lov so‘rovi bor.");
-  } else {
-    await sendMessage(chatId, `✅ ${requestId} raqamli to‘lov so‘rovingiz adminga yuborildi.`);
+  if (!user) {
+    await sendMessage(chatId, "Avval /start buyrug‘ini yuboring.");
+    return;
   }
+  if (Number(user.balance) < MIN_PAYOUT) {
+    await sendMessage(chatId, `Pul yechish uchun balansingiz kamida ${MIN_PAYOUT.toLocaleString("en-US")} so‘m bo‘lishi kerak. Joriy balans: ${Number(user.balance).toLocaleString("en-US")} so‘m.`);
+    return;
+  }
+  const { error: sessionError } = await db!.from("payout_card_sessions").upsert({
+    user_id: userId, chat_id: chatId, step: "card", card_number: null,
+    created_at: new Date().toISOString(), completed_at: null, payout_request_id: null,
+  }, { onConflict: "user_id" });
+  if (sessionError) throw sessionError;
+  await sendMessage(chatId, "💳 Pul qabul qiladigan karta raqamingizni kiriting (12–19 ta raqam).");
+}
+
+async function handlePayoutInput(message: TgMessage): Promise<boolean> {
+  if (!message.from || !message.text || message.text.trim().startsWith("/")) return false;
+  const { data: session, error } = await db!.from("payout_card_sessions")
+    .select("user_id,chat_id,step,card_number")
+    .eq("user_id", message.from.id).maybeSingle();
+  if (error) throw error;
+  if (!session) return false;
+  const value = message.text.replace(/[\\s-]/g, "");
+  if (session.step === "card") {
+    if (!/^\\d{12,19}$/.test(value)) {
+      await sendMessage(message.chat.id, "❌ Karta raqami noto‘g‘ri. Faqat 12–19 ta raqam kiriting.");
+      return true;
+    }
+    const { error: updateError } = await db!.from("payout_card_sessions")
+      .update({ card_number: value, step: "amount" }).eq("user_id", message.from.id);
+    if (updateError) throw updateError;
+    await sendMessage(message.chat.id, "💰 Qancha pul yechmoqchisiz? Summani so‘mda kiriting. Masalan: 10000");
+    return true;
+  }
+  if (session.step === "amount") {
+    if (!/^\\d+$/.test(value)) {
+      await sendMessage(message.chat.id, "❌ Summani faqat raqam bilan kiriting. Masalan: 10000");
+      return true;
+    }
+    const amount = Number(value);
+    if (!Number.isSafeInteger(amount) || amount < MIN_PAYOUT) {
+      await sendMessage(message.chat.id, `❌ Minimal yechish summasi ${MIN_PAYOUT.toLocaleString("en-US")} so‘m.`);
+      return true;
+    }
+    const { data: user, error: userError } = await db!.from("users")
+      .select("balance,first_name,username").eq("telegram_id", message.from.id).maybeSingle();
+    if (userError) throw userError;
+    if (!user || Number(user.balance) < amount) {
+      await sendMessage(message.chat.id, `❌ Balansingizda yetarli mablag‘ yo‘q. Joriy balans: ${Number(user?.balance ?? 0).toLocaleString("en-US")} so‘m.`);
+      return true;
+    }
+    const { data: requestIdData, error: rpcError } = await db!.rpc("create_payout_request", {
+      p_user_id: message.from.id, p_min_amount: MIN_PAYOUT,
+      p_card_number: session.card_number, p_amount: amount,
+    });
+    if (rpcError) throw rpcError;
+    const requestId = Number(requestIdData);
+    if (requestId === -1) {
+      await sendMessage(message.chat.id, "Sizda allaqachon ko‘rib chiqilayotgan to‘lov so‘rovi bor.");
+      await db!.from("payout_card_sessions").delete().eq("user_id", message.from.id);
+      return true;
+    }
+    if (requestId === 0) {
+      await sendMessage(message.chat.id, "❌ Balans yetarli emas yoki so‘rov summasi minimal talabdan kam.");
+      return true;
+    }
+    const { error: finishError } = await db!.from("payout_card_sessions")
+      .update({ step: "done", completed_at: new Date().toISOString(), payout_request_id: requestId })
+      .eq("user_id", message.from.id);
+    if (finishError) throw finishError;
+    const name = [user.first_name ?? "", user.username ? "@" + user.username : ""].filter(Boolean).join(" ");
+    await sendMessage("@zelqencoretolov",
+      `💸 YANGI PUL YECHISH SO‘ROVI #${requestId}\\n\\n👤 Foydalanuvchi: ${name || "Noma’lum"}\\n🆔 Telegram ID: ${message.from.id}\\n💳 Karta: ${session.card_number}\\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m`,
+      { inline_keyboard: [[
+        { text: "✅ To‘landi", callback_data: `payout_paid:${requestId}` },
+        { text: "❌ Rad etish", callback_data: `payout_reject:${requestId}` },
+      ]] },
+    );
+    await sendMessage(message.chat.id, `✅ ${amount.toLocaleString("en-US")} so‘m uchun so‘rovingiz qabul qilindi. Admin tekshiruvidan so‘ng to‘lov amalga oshiriladi.`);
+    return true;
+  }
+  return false;
 }
 
 async function listPayouts(chatId: number): Promise<void> {
@@ -280,6 +354,8 @@ async function handleMessage(message: TgMessage): Promise<void> {
   const command = commandWithBot.split("@")[0].toLowerCase();
   const arg = args[0] ?? "";
   const userId = message.from.id;
+
+  if (await handlePayoutInput(message)) return;
 
   // Eski Reply Keyboard tugmalari yuboradigan matnlarni ham taniymiz.
   const menuText = text.toLocaleLowerCase("uz").trim();
@@ -337,6 +413,17 @@ async function handleCallback(callback: TgCallback): Promise<void> {
   const userId = callback.from.id;
   const chatId = callback.message.chat.id;
   const action = callback.data ?? "";
+
+  const payoutAction = action.match(/^payout_(paid|reject):(\\d+)$/);
+  if (payoutAction) {
+    if (!ADMIN_IDS.has(String(userId))) {
+      await answerCallback(callback.id, "Bu amal faqat admin uchun.");
+      return;
+    }
+    await answerCallback(callback.id);
+    await processPayout(chatId, userId, payoutAction[2], payoutAction[1] === "paid" ? "paid" : "rejected");
+    return;
+  }
 
   if (action === "verify") {
     await answerCallback(callback.id);
