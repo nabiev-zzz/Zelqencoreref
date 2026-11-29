@@ -117,9 +117,30 @@ async function mainMenu(): Promise<unknown> {
   };
 }
 
+async function configureTelegramMenu(): Promise<void> {
+  await telegram("setMyCommands", {
+    commands: [
+      { command: "start", description: "Botni boshlash" },
+      { command: "stats", description: "Statistika va balans" },
+      { command: "withdraw", description: "Pul yechish" },
+      { command: "help", description: "Yordam" },
+    ],
+  });
+  await telegram("setChatMenuButton", {
+    menu_button: { type: "commands" },
+  });
+}
+
 async function handleStart(message: TgMessage, args: string): Promise<void> {
   const user = message.from;
   if (!user) return;
+
+  // Telegram chatidagi to‘rt kvadratli Menu tugmasini buyruqlar menyusiga sozlaymiz.
+  try {
+    await configureTelegramMenu();
+  } catch (error) {
+    console.error("Telegram menu configuration failed", error);
+  }
 
   const { error: upsertError } = await db!.from("users").upsert(
     {
