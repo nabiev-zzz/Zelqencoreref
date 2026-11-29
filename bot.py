@@ -72,7 +72,7 @@ async def init_db() -> None:
 
 
 def is_member_status(status: str) -> bool:
-    return status in (ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER)
+    return status in (ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR)
 
 
 async def upsert_user(user, referred_by: int | None = None) -> None:
@@ -135,7 +135,7 @@ async def membership_update(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     old_status = change.old_chat_member.status
     new_status = change.new_chat_member.status
-    if old_status in (ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER):
+    if old_status in (ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR):
         return
     if not is_member_status(new_status):
         return
