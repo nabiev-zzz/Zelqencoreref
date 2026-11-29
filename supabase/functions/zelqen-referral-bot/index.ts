@@ -310,22 +310,24 @@ async function handleCallback(callback: TgCallback): Promise<void> {
       `💸 ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab pul yechish mumkin.\n` +
       "📌 Mukofot faqat yangi foydalanuvchi botdagi shaxsiy havolangiz orqali kirib, kanalga obunasi tasdiqlanganda beriladi.\n\n" +
       "🚀 Hoziroq qo‘shiling va do‘stlaringizni ham taklif qiling!";
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(shareText)}`;
+    const fullShareMessage =
+      shareText + "\n\n🔗 Mening shaxsiy taklif havolam:\n" + referralLink;
     await sendMessage(
       chatId,
       "🎁 ZELQEN CORE — DO‘STINGIZNI TAKLIF QILING, MUKOFOT OLING!\n\n" +
         "💰 Har bir tasdiqlangan yangi obuna uchun: " + `${REWARD.toLocaleString("en-US")} so‘m\n` +
         `💳 Pul yechish: ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab\n\n` +
         "📌 Qanday ishlaydi?\n" +
-        "1. Quyidagi shaxsiy havolangizni do‘stingizga yuboring.\n" +
-        "2. Do‘stingiz havola orqali botga kirib, @"+CHANNEL+" kanaliga obuna bo‘ladi.\n" +
-        "3. Yangi obunasi tasdiqlangach, mukofot balansingizga qo‘shiladi.\n\n" +
-        "🔗 SIZNING SHAXSIY TAKLIF HAVOLANGIZ:\n" + referralLink + "\n\n" +
-        "✨ Havolani ulashing — do‘stlaringiz hamjamiyatga qo‘shilsin, siz esa mukofot oling!",
+        "1. Quyidagi tayyor matn va havolani nusxalang.\n" +
+        "2. Do‘stingizga yuboring.\n" +
+        "3. Do‘stingiz havola orqali botga kirib, @" + CHANNEL + " kanaliga yangi obuna bo‘ladi.\n" +
+        "4. Obuna tasdiqlangach, mukofot balansingizga qo‘shiladi.\n\n" +
+        "🎉 Sizning mukofotingiz: " + `${REWARD.toLocaleString("en-US")} so‘m / tasdiqlangan yangi obuna` + "\n" +
+        `💸 Eng kam yechish: ${MIN_PAYOUT.toLocaleString("en-US")} so‘m\n\n` +
+        "📨 Quyidagi tugmani bosib, tayyor reklama matni va havolani nusxalang:",
       {
         inline_keyboard: [
-          [{ text: "📤 Do‘stlarga ulashish", url: shareUrl }],
-          [{ text: "📋 Havolani nusxalash", copy_text: { text: referralLink } }],
+          [{ text: "📋 Matn + havolani nusxalash", copy_text: { text: fullShareMessage } }],
         ],
       },
     );
