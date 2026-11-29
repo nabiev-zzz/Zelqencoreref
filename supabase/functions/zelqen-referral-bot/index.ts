@@ -68,7 +68,7 @@ async function telegram<T>(method: string, body?: Record<string, unknown>): Prom
   return result.result as T;
 }
 
-async function sendMessage(chatId: number, text: string, replyMarkup?: unknown): Promise<void> {
+async function sendMessage(chatId: number | string, text: string, replyMarkup?: unknown): Promise<void> {
   await telegram("sendMessage", {
     chat_id: chatId,
     text,
@@ -130,7 +130,9 @@ async function configureTelegramMenu(chatId: number): Promise<void> {
       { command: "withdraw", description: "Pul yechish" },
       { command: "help", description: "Yordam" },
     ],
-    scope: { type: "chat", chat_id: chatId },
+  });
+  await telegram("setChatMenuButton", {
+    menu_button: { type: "commands" },
   });
   await telegram("setChatMenuButton", {
     chat_id: chatId,
