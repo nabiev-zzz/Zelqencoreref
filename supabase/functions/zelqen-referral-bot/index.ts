@@ -429,7 +429,7 @@ async function handleCallback(callback: TgCallback): Promise<void> {
   const chatId = callback.message.chat.id;
   const action = callback.data ?? "";
 
-  const payoutAction = action.match(/^payout_(paid|reject):(\\d+)$/);
+  const payoutAction = action.match(/^payout_(paid|reject):(\d+)$/);
   if (payoutAction) {
     if (!ADMIN_IDS.has(String(userId))) {
       await answerCallback(callback.id, "Bu amal faqat admin uchun.");
