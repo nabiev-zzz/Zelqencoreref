@@ -78,6 +78,7 @@ async function sendMessage(chatId: number, text: string, replyMarkup?: unknown):
 }
 
 async function answerCallback(id: string, text?: string): Promise<void> {
+  if (!id) return;
   await telegram("answerCallbackQuery", {
     callback_query_id: id,
     ...(text ? { text } : {}),
@@ -275,6 +276,33 @@ async function handleMessage(message: TgMessage): Promise<void> {
   const command = commandWithBot.split("@")[0].toLowerCase();
   const arg = args[0] ?? "";
   const userId = message.from.id;
+
+  // Eski Reply Keyboard tugmalari yuboradigan matnlarni ham taniymiz.
+  const menuText = text.toLocaleLowerCase("uz").replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu, "").trim();
+  const menuActions: Record<string, string> = {
+    "taklif havolam": "my_link",
+    "statistika": "stats",
+    "statistika va balans": "stats",
+    "balansim": "stats",
+    "pul yechish": "withdraw",
+    "qo‘llanma": "help",
+    "qo'llanma": "help",
+    "yordam": "help",
+  };
+  const menuAction = menuActions[menuText];
+  if (menuAction) {
+    if (menuAction === "help") {
+      return await sendMessage(message.chat.id,
+        "📖 ZELQEN CORE — QO‘LLANMA\\n\\n" +
+        "👥 Taklif havolam — shaxsiy havolangizni oling va do‘stlaringizga yuboring.\\n" +
+        "📊 Statistika — tasdiqlangan takliflar va balansni ko‘ring.\\n" +
+        "💰 Balansim — joriy mablag‘ingizni ko‘ring.\\n" +
+        "💸 Pul yechish — balansingiz belgilangan minimumga yetganda so‘rov yuboring.\\n\\n" +
+        "Har bir tasdiqlangan yangi obuna uchun " + REWARD.toLocaleString("en-US") + " so‘m beriladi. " +
+        "Pul yechish minimumi: " + MIN_PAYOUT.toLocaleString("en-US") + " so‘m.");
+    }
+    return await handleCallback({ id: "", from: message.from, data: menuAction, message });
+  }
 
   if (command === "/start") return await handleStart(message, arg);
   if (command === "/help") {
