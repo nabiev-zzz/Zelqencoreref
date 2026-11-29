@@ -239,9 +239,9 @@ async function handlePayoutInput(message: TgMessage): Promise<boolean> {
     .eq("user_id", message.from.id).maybeSingle();
   if (error) throw error;
   if (!session) return false;
-  const value = message.text.replace(/[\\s-]/g, "");
+  const value = message.text.replace(/[\s-]/g, "");
   if (session.step === "card") {
-    if (!/^\\d{12,19}$/.test(value)) {
+    if (!/^\d{12,19}$/.test(value)) {
       await sendMessage(message.chat.id, "❌ Karta raqami noto‘g‘ri. Faqat 12–19 ta raqam kiriting.");
       return true;
     }
@@ -252,7 +252,7 @@ async function handlePayoutInput(message: TgMessage): Promise<boolean> {
     return true;
   }
   if (session.step === "amount") {
-    if (!/^\\d+$/.test(value)) {
+    if (!/^\d+$/.test(value)) {
       await sendMessage(message.chat.id, "❌ Summani faqat raqam bilan kiriting. Masalan: 10000");
       return true;
     }
@@ -289,7 +289,7 @@ async function handlePayoutInput(message: TgMessage): Promise<boolean> {
     if (finishError) throw finishError;
     const name = [user.first_name ?? "", user.username ? "@" + user.username : ""].filter(Boolean).join(" ");
     await sendMessage("@zelqencoretolov",
-      `💸 YANGI PUL YECHISH SO‘ROVI #${requestId}\\n\\n👤 Foydalanuvchi: ${name || "Noma’lum"}\\n🆔 Telegram ID: ${message.from.id}\\n💳 Karta: ${session.card_number}\\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m`,
+      `💸 YANGI PUL YECHISH SO‘ROVI #${requestId}\n\n👤 Foydalanuvchi: ${name || "Noma’lum"}\n🆔 Telegram ID: ${message.from.id}\n💳 Karta: ${session.card_number}\n💰 Summa: ${amount.toLocaleString("en-US")} so‘m`,
       { inline_keyboard: [[
         { text: "✅ To‘landi", callback_data: `payout_paid:${requestId}` },
         { text: "❌ Rad etish", callback_data: `payout_reject:${requestId}` },
