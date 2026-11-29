@@ -278,7 +278,7 @@ async function handleMessage(message: TgMessage): Promise<void> {
   const userId = message.from.id;
 
   // Eski Reply Keyboard tugmalari yuboradigan matnlarni ham taniymiz.
-  const menuText = text.toLocaleLowerCase("uz").replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu, "").trim();
+  const menuText = text.toLocaleLowerCase("uz").trim();
   const menuActions: Record<string, string> = {
     "taklif havolam": "my_link",
     "statistika": "stats",
@@ -289,7 +289,7 @@ async function handleMessage(message: TgMessage): Promise<void> {
     "qo'llanma": "help",
     "yordam": "help",
   };
-  const menuAction = menuActions[menuText];
+  const menuAction = menuActions[menuText] ?? Object.entries(menuActions).find(([label]) => menuText.endsWith(label))?.[1];
   if (menuAction) {
     if (menuAction === "help") {
       return await sendMessage(message.chat.id,
