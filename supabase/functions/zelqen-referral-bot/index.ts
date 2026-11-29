@@ -300,9 +300,35 @@ async function handleCallback(callback: TgCallback): Promise<void> {
   }
 
   if (action === "my_link") {
-    await answerCallback(callback.id);
+    await answerCallback(callback.id, "Taklif matningiz tayyorlanmoqda...");
     const username = await botUsername();
-    await sendMessage(chatId, `🔗 Shaxsiy taklif havolangiz:\nhttps://t.me/${username}?start=${userId}`);
+    const referralLink = `https://t.me/${username}?start=${userId}`;
+    const shareText =
+      "🌟 Zelqen Core bilan birga rivojlaning!\n\n" +
+      "Do‘stingizni taklif qiling va haqiqiy pul mukofotiga ega bo‘ling. " +
+      `Sizning taklifingiz orqali botga kirib, @${CHANNEL} kanaliga yangi obuna bo‘lgan har bir tasdiqlangan do‘stingiz uchun sizga ${REWARD.toLocaleString("en-US")} so‘m beriladi.\n\n` +
+      `💸 ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab pul yechish mumkin.\n` +
+      "📌 Mukofot faqat yangi foydalanuvchi botdagi shaxsiy havolangiz orqali kirib, kanalga obunasi tasdiqlanganda beriladi.\n\n" +
+      "🚀 Hoziroq qo‘shiling va do‘stlaringizni ham taklif qiling!";
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(shareText)}`;
+    await sendMessage(
+      chatId,
+      "🎁 ZELQEN CORE — DO‘STINGIZNI TAKLIF QILING, MUKOFOT OLING!\n\n" +
+        "💰 Har bir tasdiqlangan yangi obuna uchun: " + `${REWARD.toLocaleString("en-US")} so‘m\n` +
+        `💳 Pul yechish: ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab\n\n` +
+        "📌 Qanday ishlaydi?\n" +
+        "1. Quyidagi shaxsiy havolangizni do‘stingizga yuboring.\n" +
+        "2. Do‘stingiz havola orqali botga kirib, @"+CHANNEL+" kanaliga obuna bo‘ladi.\n" +
+        "3. Yangi obunasi tasdiqlangach, mukofot balansingizga qo‘shiladi.\n\n" +
+        "🔗 SIZNING SHAXSIY TAKLIF HAVOLANGIZ:\n" + referralLink + "\n\n" +
+        "✨ Havolani ulashing — do‘stlaringiz hamjamiyatga qo‘shilsin, siz esa mukofot oling!",
+      {
+        inline_keyboard: [
+          [{ text: "📤 Do‘stlarga ulashish", url: shareUrl }],
+          [{ text: "📋 Havolani nusxalash", copy_text: { text: referralLink } }],
+        ],
+      },
+    );
     return;
   }
 
