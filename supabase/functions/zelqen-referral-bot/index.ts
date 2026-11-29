@@ -353,31 +353,19 @@ async function handleCallback(callback: TgCallback): Promise<void> {
   }
 
   if (action === "my_link") {
-    await answerCallback(callback.id, "Taklif matningiz tayyorlanmoqda...");
+    await answerCallback(callback.id);
     const username = await botUsername();
     const referralLink = `https://t.me/${username}?start=${userId}`;
-    const shareText =
-      "🌟 Zelqen Core bilan birga rivojlaning!\n\n" +
-      "Do‘stingizni taklif qiling va haqiqiy pul mukofotiga ega bo‘ling. " +
-      `Sizning taklifingiz orqali botga kirib, @${CHANNEL} kanaliga yangi obuna bo‘lgan har bir tasdiqlangan do‘stingiz uchun sizga ${REWARD.toLocaleString("en-US")} so‘m beriladi.\n\n` +
-      `💸 ${MIN_PAYOUT.toLocaleString("en-US")} so‘mdan boshlab pul yechish mumkin.\n` +
-      "📌 Mukofot faqat yangi foydalanuvchi botdagi shaxsiy havolangiz orqali kirib, kanalga obunasi tasdiqlanganda beriladi.\n\n" +
-      "🚀 Hoziroq qo‘shiling va do‘stlaringizni ham taklif qiling!";
-    const fullShareMessage =
-      shareText + "\n\n🔗 Mening shaxsiy taklif havolam:\n" + referralLink;
-    await sendMessage(
-      chatId,
-      "🎁 ZELQEN CORE — DO‘STINGIZNI TAKLIF QILING, MUKOFOT OLING!\n\n" +
-        "💰 Har bir tasdiqlangan yangi obuna uchun: " + REWARD.toLocaleString("en-US") + " so‘m\n" +
-        "💳 Pul yechish: " + MIN_PAYOUT.toLocaleString("en-US") + " so‘mdan boshlab\n\n" +
-        "📌 Do‘stingiz shaxsiy havolangiz orqali botga kirib, @" + CHANNEL +
-        " kanaliga yangi obuna bo‘lsa va obunasi tasdiqlansa, mukofot balansingizga qo‘shiladi.\n\n" +
-        "Quyidagi tayyor matn va havolani nusxalab do‘stlaringizga yuboring:\n\n" +
-        fullShareMessage
-    );
+    const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(referralLink) +
+      "&text=" + encodeURIComponent("ZELQEN CORE’ga qo‘shiling!");
+    await sendMessage(chatId, "🔗 Taklif havolangiz:\n" + referralLink, {
+      inline_keyboard: [[
+        { text: "📋 Nusxalash", copy_text: { text: referralLink } },
+        { text: "📤 Uzatish", url: shareUrl },
+      ]],
+    });
     return;
   }
-
   if (action === "stats") {
     await answerCallback(callback.id);
     await sendMessage(chatId, await statsText(userId));
